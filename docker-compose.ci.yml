@@ -1,4 +1,6 @@
 # Weryfikacja w CI: backend z obrazu pobranego z rejestru zamiast budowania z ./backend
 services:
   backend:
-    image: ${BACKEND_IMAGE}
+    image: ${BACKEND_IMAE}
+  frontend:
+    image: ${FRONTEND_IMAGE}
