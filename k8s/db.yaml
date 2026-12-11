@@ -1,0 +1,57 @@
+# PostgreSQL: Deployment z jedną repliką i Service "db"
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: db
+          image: postgres:16-alpine
+          env:
+            # Wartości z Secretu "breach-checker" (utworzonego z pliku .env), nie z pliku w repozytorium
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef: { name: breach-checker, key: POSTGRES_DB }
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: breach-checker, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: breach-checker, key: POSTGRES_PASSWORD }
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+            # Pliki z ConfigMap "db-init" - odpowiednik bind mountów :ro z docker-compose.yml
+            - name: db-init
+              mountPath: /docker-entrypoint-initdb.d/init.sql
+              subPath: init.sql
+            - name: db-init
+              mountPath: /data/leaked-sha1.txt
+              subPath: leaked-sha1.txt
+      volumes:
+        - name: pgdata
+          emptyDir: {}            # katalog żyje tyle co Pod - nowy Pod = pusta baza
+        - name: db-init
+          configMap:
+            name: db-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db                        # nazwa w DNS klastra - ta sama, której backend używa w Compose
+spec:
+  selector:
+    app: db
+  ports:
+    - port: 5432
