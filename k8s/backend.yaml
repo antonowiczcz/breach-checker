@@ -32,6 +32,13 @@ spec:
                 secretKeyRef: { name: breach-checker, key: POSTGRES_PASSWORD }
           ports:
             - containerPort: 5000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
           readinessProbe:             # gotowy = /health odpowiada 200 (baza działa); nie = Service pomija Pod
             httpGet:
               path: /health
