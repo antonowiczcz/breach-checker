@@ -1,10 +1,22 @@
-# PostgreSQL: Deployment z jedną repliką i Service "db"
+# PostgreSQL: wolumen (PVC), Deployment z jedną repliką i Service "db"
+apiVersion: v1
+kind: PersistentVolumeClaim       # żądanie miejsca na dysku - dane przeżyją wymianę Poda
+metadata:
+  name: pgdata
+spec:
+  accessModes: [ReadWriteOnce]    # wolumen podłączony do jednego węzła naraz
+  resources:
+    requests:
+      storage: 1Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: db
 spec:
   replicas: 1
+  strategy:
+    type: Recreate                # przy zmianie najpierw stary Pod znika - nigdy dwa Postgresy na tych samych plikach
   selector:
     matchLabels:
       app: db
@@ -41,7 +53,8 @@ spec:
               subPath: leaked-sha1.txt
       volumes:
         - name: pgdata
-          emptyDir: {}            # katalog żyje tyle co Pod - nowy Pod = pusta baza
+          persistentVolumeClaim:
+            claimName: pgdata     # zamiast emptyDir
         - name: db-init
           configMap:
             name: db-init
